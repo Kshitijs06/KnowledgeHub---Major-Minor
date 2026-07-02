@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Browse – KnowledgeHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <a class="logo" href="../index.html">KnowledgeHub</a>
+    <div class="nav-links"></div>
+  </nav>
+
+  <div class="browse-wrap">
+    <h2 class="section-title">Browse posts</h2>
+    <div class="browse-filters">
+      <input class="form-input" style="max-width:320px;" type="search" id="searchInput" placeholder="Search by title or topic…" />
+      <select class="form-select" style="max-width:180px;" id="topicFilter">
+        <option value="">All topics</option>
+        <option>Artificial Intelligence</option>
+        <option>Programming</option>
+        <option>Science</option>
+        <option>Mathematics</option>
+        <option>Literature</option>
+        <option>History</option>
+        <option>Chemistry</option>
+        <option>Design</option>
+        <option>Other</option>
+      </select>
+      <select class="form-select" style="max-width:160px;" id="sortSelect">
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+      </select>
+    </div>
+    <div class="post-grid" id="postGrid">
+      <div class="loading-wrap"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { onUserReady }       from "../js/auth.js";
+    import { getPublishedPosts } from "../js/posts.js";
+    import { renderNavbar, postCardHTML } from "../js/ui.js";
+
+    onUserReady(user => renderNavbar("navbar", user, "../"));
+
+    let allPosts = [];
+
+    // Pre-select topic from URL ?topic=
+    const urlTopic = new URLSearchParams(location.search).get("topic") || "";
+    if (urlTopic) document.getElementById("topicFilter").value = urlTopic;
+
+    getPublishedPosts(200).then(posts => {
+      allPosts = posts;
+      render();
+    });
+
+    function render() {
+      const q     = document.getElementById("searchInput").value.trim().toLowerCase();
+      const topic = document.getElementById("topicFilter").value;
+      const sort  = document.getElementById("sortSelect").value;
+
+      let posts = allPosts.filter(p => {
+        const matchQ     = !q || p.title.toLowerCase().includes(q) || (p.topic||"").toLowerCase().includes(q);
+        const matchTopic = !topic || p.topic === topic;
+        return matchQ && matchTopic;
+      });
+
+      if (sort === "oldest") posts.sort((a, b) => (a.createdAt?.seconds||0) - (b.createdAt?.seconds||0));
+
+      const el = document.getElementById("postGrid");
+      el.innerHTML = posts.length
+        ? posts.map(p => postCardHTML(p, "../")).join("")
+        : `<div class="empty-state"><div class="empty-icon">🔍</div><p>No results found.</p></div>`;
+    }
+
+    document.getElementById("searchInput").addEventListener("input", render);
+    document.getElementById("topicFilter").addEventListener("change", render);
+    document.getElementById("sortSelect").addEventListener("change", render);
+  </script>
+</body>
+</html>

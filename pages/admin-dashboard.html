@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard – KnowledgeHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+</head>
+<body>
+
+  <nav class="navbar" id="navbar">
+    <a class="logo" href="../index.html">KnowledgeHub</a>
+    <div class="nav-links" id="navLinks"></div>
+  </nav>
+
+  <!-- DELETE POST MODAL -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal-card">
+      <h3>Delete this post?</h3>
+      <p>This action is permanent and cannot be undone.</p>
+      <div class="modal-actions">
+        <button class="btn btn-outline btn-sm" id="cancelDeleteBtn">Cancel</button>
+        <button class="btn btn-danger btn-sm" id="confirmDeleteBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="admin-layout">
+    <!-- Admin Sidebar -->
+    <aside class="admin-sidebar">
+      <div class="admin-logo">
+        KnowledgeHub
+        <span>Admin Panel</span>
+      </div>
+
+      <button class="admin-nav-item active" data-tab="overview">⊞ &nbsp;Overview</button>
+      <button class="admin-nav-item" data-tab="queue">◎ &nbsp;Moderation queue</button>
+      <button class="admin-nav-item" data-tab="posts">◈ &nbsp;All posts</button>
+      <button class="admin-nav-item" data-tab="users">◉ &nbsp;Users</button>
+
+      <div class="admin-nav-spacer"></div>
+
+      <a class="admin-nav-item" href="browse.html">◁ &nbsp;View site</a>
+      <button class="admin-nav-item" id="logoutBtn">← &nbsp;Sign out</button>
+    </aside>
+
+    <!-- Admin Main -->
+    <main class="admin-main">
+
+      <!-- ===== OVERVIEW TAB ===== -->
+      <div id="tab-overview">
+        <div class="admin-header">
+          <h2>Overview</h2>
+          <p>Platform summary and recent activity.</p>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Total users</div>
+            <div class="metric-value" id="metricUsers">–</div>
+            <div class="metric-sub">registered accounts</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Total posts</div>
+            <div class="metric-value" id="metricPosts">–</div>
+            <div class="metric-sub">all statuses</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Pending review</div>
+            <div class="metric-value" id="metricPending" style="color:var(--amber);">–</div>
+            <div class="metric-sub">awaiting approval</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Published</div>
+            <div class="metric-value" id="metricPublished" style="color:var(--accent2);">–</div>
+            <div class="metric-sub">live posts</div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+          <h3 style="font-family:var(--font-display);font-size:1.2rem;">Recent posts</h3>
+          <button class="action-btn" data-tab-link="posts">View all →</button>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Author</th>
+              <th>Topic</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="overviewPostsBody"></tbody>
+        </table>
+      </div>
+
+      <!-- ===== MODERATION QUEUE TAB ===== -->
+      <div id="tab-queue" style="display:none;">
+        <div class="admin-header">
+          <h2>Moderation queue</h2>
+          <p>Review and approve or reject submitted posts.</p>
+        </div>
+
+        <div class="alert alert-success" id="queueSuccess"></div>
+
+        <div id="queueEmpty" class="empty-state" style="display:none;">
+          <div class="empty-icon">✓</div>
+          <p>No posts pending review — all clear!</p>
+        </div>
+
+        <table class="data-table" id="queueTable">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Author</th>
+              <th>Topic</th>
+              <th>Submitted</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="queueBody"></tbody>
+        </table>
+      </div>
+
+      <!-- ===== ALL POSTS TAB ===== -->
+      <div id="tab-posts" style="display:none;">
+        <div class="admin-header">
+          <h2>All posts</h2>
+          <p>View and manage every post on the platform.</p>
+        </div>
+
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Author</th>
+              <th>Topic</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="allPostsBody"></tbody>
+        </table>
+      </div>
+
+      <!-- ===== USERS TAB ===== -->
+      <div id="tab-users" style="display:none;">
+        <div class="admin-header">
+          <h2>Users</h2>
+          <p>All registered accounts on KnowledgeHub.</p>
+        </div>
+
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+      </div>
+
+    </main>
+  </div>
+
+  <script type="module">
+    import { onAuthChange, logoutUser }          from "../js/auth.js";
+    import { getAllPosts, getPendingPosts, approvePost, deletePost } from "../js/posts.js";
+    import { getAllUsers, setUserBlocked }        from "../js/users.js";
+    import {
+      renderNavbar, requireAdmin,
+      fmtDate, initials,
+      showAlert, toast
+    } from "../js/ui.js";
+
+    let deleteTargetId = null;
+    let allPosts = [], allUsers = [], pendingPosts = [];
+
+    // ---- Auth guard ----
+    onAuthChange(async user => {
+      if (requireAdmin(user, "dashboard.html")) return;
+      renderNavbar(user, "../");
+      await loadAll();
+      renderOverview();
+    });
+
+    // ---- Load everything from Firestore ----
+    async function loadAll() {
+      [allPosts, allUsers, pendingPosts] = await Promise.all([
+        getAllPosts(),
+        getAllUsers(),
+        getPendingPosts()
+      ]);
+    }
+
+    // ---- TAB SWITCHING ----
+    const tabs = ["overview", "queue", "posts", "users"];
+
+    function switchTab(name) {
+      tabs.forEach(t => {
+        document.getElementById(`tab-${t}`).style.display = t === name ? "block" : "none";
+      });
+      document.querySelectorAll(".admin-nav-item[data-tab]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === name);
+      });
+      if (name === "overview") renderOverview();
+      if (name === "queue")    renderQueue();
+      if (name === "posts")    renderAllPosts();
+      if (name === "users")    renderUsers();
+    }
+
+    document.querySelectorAll(".admin-nav-item[data-tab]").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll("[data-tab-link]").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tabLink));
+    });
+
+    // ---- OVERVIEW ----
+    function renderOverview() {
+      const published = allPosts.filter(p => p.status === "published").length;
+      const pending   = allPosts.filter(p => p.status === "pending").length;
+
+      document.getElementById("metricUsers").textContent     = allUsers.length;
+      document.getElementById("metricPosts").textContent     = allPosts.length;
+      document.getElementById("metricPending").textContent   = pending;
+      document.getElementById("metricPublished").textContent = published;
+
+      document.getElementById("overviewPostsBody").innerHTML =
+        allPosts.slice(0, 8).map(p => postRow(p, true)).join("");
+    }
+
+    // ---- MODERATION QUEUE ----
+    function renderQueue() {
+      const empty = document.getElementById("queueEmpty");
+      const table = document.getElementById("queueTable");
+
+      if (pendingPosts.length === 0) {
+        empty.style.display = "block";
+        table.style.display = "none";
+        return;
+      }
+      empty.style.display = "none";
+      table.style.display = "table";
+
+      document.getElementById("queueBody").innerHTML =
+        pendingPosts.map(p => `
+          <tr>
+            <td><a href="post.html?id=${p.id}" style="font-weight:500;color:var(--accent);" target="_blank">${p.title}</a></td>
+            <td>${p.authorName || "Unknown"}</td>
+            <td><span class="tag">${p.topic || "—"}</span></td>
+            <td style="color:var(--text2);font-size:13px;">${fmtDate(p.createdAt)}</td>
+            <td style="display:flex;gap:6px;">
+              <button class="action-btn approve" data-approve="${p.id}">✓ Approve</button>
+              <button class="action-btn danger"  data-delete="${p.id}">✕ Reject</button>
+            </td>
+          </tr>`).join("");
+
+      attachQueueListeners();
+    }
+
+    function attachQueueListeners() {
+      document.querySelectorAll("[data-approve]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          btn.textContent = "Approving…";
+          btn.disabled = true;
+          await approvePost(btn.dataset.approve);
+          toast("Post approved and published!");
+          await loadAll();
+          renderQueue();
+          renderOverview();
+        });
+      });
+
+      document.querySelectorAll("[data-delete]").forEach(btn => {
+        btn.addEventListener("click", () => openDeleteModal(btn.dataset.delete));
+      });
+    }
+
+    // ---- ALL POSTS ----
+    function renderAllPosts() {
+      document.getElementById("allPostsBody").innerHTML =
+        allPosts.map(p => postRow(p, true)).join("");
+      attachDeleteListeners("#allPostsBody");
+    }
+
+    // ---- USERS ----
+    function renderUsers() {
+      document.getElementById("usersBody").innerHTML = allUsers.map(u => {
+        const isAdmin   = u.role === "admin";
+        const isBlocked = u.blocked === true;
+        return `
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="avatar" style="background:${u.bg||"#e8f0de"};color:${u.color||"#2d5016"};">
+                  ${initials(u.name || "?")}
+                </div>
+                <span style="font-weight:500;">${u.name || "—"}</span>
+              </div>
+            </td>
+            <td style="color:var(--text2);">${u.email}</td>
+            <td>
+              <span class="badge ${isAdmin ? "badge-amber" : "badge-blue"}">
+                ${u.role || "user"}
+              </span>
+            </td>
+            <td>
+              ${isBlocked
+                ? `<span class="badge badge-red">Blocked</span>`
+                : `<span class="badge badge-green">Active</span>`}
+            </td>
+            <td>
+              ${isAdmin
+                ? `<span style="font-size:12px;color:var(--text3);">Protected</span>`
+                : `<button class="action-btn ${isBlocked ? "approve" : "danger"}"
+                     data-uid="${u.uid || u.id}"
+                     data-blocked="${isBlocked}">
+                     ${isBlocked ? "Unblock" : "Block"}
+                   </button>`}
+            </td>
+          </tr>`;
+      }).join("");
+
+      // Block / unblock listeners
+      document.querySelectorAll("[data-uid]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const uid        = btn.dataset.uid;
+          const isBlocked  = btn.dataset.blocked === "true";
+          btn.textContent  = "Updating…";
+          btn.disabled     = true;
+          await setUserBlocked(uid, !isBlocked);
+          toast(isBlocked ? "User unblocked." : "User blocked.");
+          await loadAll();
+          renderUsers();
+        });
+      });
+    }
+
+    // ---- SHARED POST ROW ----
+    function postRow(p, showDelete = false) {
+      const statusBadge = p.status === "published"
+        ? `<span class="badge badge-green">Published</span>`
+        : `<span class="badge badge-amber">Pending</span>`;
+
+      return `
+        <tr>
+          <td><a href="post.html?id=${p.id}" style="font-weight:500;color:var(--accent);" target="_blank">${p.title}</a></td>
+          <td style="color:var(--text2);">${p.authorName || "Unknown"}</td>
+          <td><span class="tag">${p.topic || "—"}</span></td>
+          <td>${statusBadge}</td>
+          <td>
+            ${p.status === "pending"
+              ? `<button class="action-btn approve" data-approve="${p.id}">Approve</button> `
+              : ""}
+            ${showDelete
+              ? `<button class="action-btn danger" data-delete="${p.id}">Delete</button>`
+              : ""}
+          </td>
+        </tr>`;
+    }
+
+    function attachDeleteListeners(scope = "") {
+      document.querySelectorAll(`${scope} [data-approve]`).forEach(btn => {
+        btn.addEventListener("click", async () => {
+          btn.textContent = "Approving…";
+          btn.disabled = true;
+          await approvePost(btn.dataset.approve);
+          toast("Post approved!");
+          await loadAll();
+          renderAllPosts();
+          renderOverview();
+        });
+      });
+
+      document.querySelectorAll(`${scope} [data-delete]`).forEach(btn => {
+        btn.addEventListener("click", () => openDeleteModal(btn.dataset.delete));
+      });
+    }
+
+    // ---- DELETE MODAL ----
+    function openDeleteModal(id) {
+      deleteTargetId = id;
+      document.getElementById("deleteModal").classList.add("show");
+    }
+
+    document.getElementById("cancelDeleteBtn").addEventListener("click", () => {
+      document.getElementById("deleteModal").classList.remove("show");
+      deleteTargetId = null;
+    });
+
+    document.getElementById("confirmDeleteBtn").addEventListener("click", async () => {
+      if (!deleteTargetId) return;
+      await deletePost(deleteTargetId);
+      document.getElementById("deleteModal").classList.remove("show");
+      deleteTargetId = null;
+      toast("Post deleted.");
+      await loadAll();
+      renderOverview();
+      renderQueue();
+      renderAllPosts();
+    });
+
+    // ---- LOGOUT ----
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await logoutUser();
+      window.location.href = "../index.html";
+    });
+  </script>
+</body>
+</html>

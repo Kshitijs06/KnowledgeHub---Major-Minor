@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Post – KnowledgeHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;1,400&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../css/global.css"/>
+  <link rel="stylesheet" href="../css/dashboard.css"/>
+</head>
+<body>
+<nav class="navbar" id="navbar">
+  <a class="logo" href="../index.html">KnowledgeHub</a>
+  <div class="nav-links" id="navLinks"></div>
+</nav>
+
+<!-- DELETE MODAL -->
+<div class="modal-overlay" id="delModal">
+  <div class="modal-card">
+    <h3>Delete this post?</h3>
+    <p>This is permanent. All comments will also be removed.</p>
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('delModal').classList.remove('show')">Cancel</button>
+      <button class="btn btn-danger btn-sm" id="confirmDel">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="post-detail-wrap">
+  <a class="back-btn" href="../index.html">← Back</a>
+  <div id="postContent"><div style="color:var(--text3);padding:2rem 0;">Loading post…</div></div>
+  <div class="comments-section" id="commentsSec" style="display:none;">
+    <div class="comments-title" id="commTitle">Comments</div>
+    <div class="comment-form" id="commentForm"></div>
+    <div id="commentsList"></div>
+  </div>
+</div>
+
+<script type="module">
+  import { onAuthChange, logoutUser } from "../js/auth.js";
+  import { getPost, deletePost }      from "../js/posts.js";
+  import { getComments, addComment, deleteComment } from "../js/comments.js";
+  import { castVote, getUserVote }    from "../js/votes.js";
+  import { renderNavbar, fmtDate, fmtRelative, initials, setLoading, toast, getParam } from "../js/ui.js";
+
+  let currentUser = null;
+  const postId    = getParam("id");
+
+  onAuthChange(user => { currentUser = user; renderNavbar(user, "../"); });
+
+  async function load() {
+    if (!postId) { document.getElementById("postContent").innerHTML="<p>Post not found.</p>"; return; }
+    const post = await getPost(postId);
+    if (!post)  { document.getElementById("postContent").innerHTML="<p>Post not found.</p>"; return; }
+    document.title = `${post.title} – KnowledgeHub`;
+
+    const bodyHtml = (post.content||"").split("\n\n").map(p=>`<p>${p}</p>`).join("");
+    const tags     = (post.tags||[]).map(t=>`<span class="tag accent">${t}</span>`).join("");
+
+    document.getElementById("postContent").innerHTML = `
+      <div class="post-detail-header">
+        <span class="tag accent" style="margin-bottom:1rem;display:inline-block;">${post.communityName||"General"}</span>
+        <div class="post-detail-title">${post.title}</div>
+        <div class="post-detail-meta">
+          <div class="avatar" style="background:${post.authorBg||"#eee"};color:${post.authorColor||"#555"};">
+            ${initials(post.authorName||"?")}
+          </div>
+          <span>${post.authorName||"Unknown"}</span>
+          <span>·</span>
+          <span>${fmtRelative(post.createdAt)}</span>
+          ${tags ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-left:8px;">${tags}</div>` : ""}
+          <div id="deleteWrap" style="margin-left:auto;"></div>
+        </div>
+      </div>
+      <div class="post-detail-body">${bodyHtml}</div>`;
+
+    // Delete button if owner/admin
+    onAuthChange(user => {
+      if (!user) return;
+      if (user.uid === post.authorId || user.role === "admin") {
+        document.getElementById("deleteWrap").innerHTML =
+          `<button class="action-btn danger" id="delBtn">Delete post</button>`;
+        document.getElementById("delBtn").onclick = () =>
+          document.getElementById("delModal").classList.add("show");
+      }
+    });
+
+    document.getElementById("confirmDel").onclick = async () => {
+      await deletePost(postId);
+      toast("Post deleted.");
+      window.location.href = "../index.html";
+    };
+
+    await loadComments();
+    document.getElementById("commentsSec").style.display = "block";
+  }
+
+  async function loadComments() {
+    const comments = await getComments(postId);
+    document.getElementById("commTitle").textContent =
+      `${comments.length} comment${comments.length!==1?"s":""}`;
+
+    // Form
+    const formEl = document.getElementById("commentForm");
+    if (currentUser) {
+      formEl.innerHTML = `
+        <textarea class="form-textarea" id="commentInput" placeholder="Share your thoughts…" style="min-height:80px;"></textarea>
+        <div class="comment-actions">
+          <button class="btn btn-primary btn-sm" id="postCommentBtn">Post comment</button>
+        </div>`;
+      document.getElementById("postCommentBtn").onclick = async () => {
+        const text = document.getElementById("commentInput").value.trim();
+        if (!text) return;
+        const btn = document.getElementById("postCommentBtn");
+        setLoading(btn, true);
+        await addComment(postId, {
+          userId:currentUser.uid, userName:currentUser.name,
+          userColor:currentUser.color, userBg:currentUser.bg, text
+        });
+        document.getElementById("commentInput").value = "";
+        await loadComments();
+        toast("Comment posted!");
+      };
+    } else {
+      formEl.innerHTML = `<p style="color:var(--text2);font-size:14px;padding:1rem;background:var(--surface2);border-radius:8px;">
+        <a href="login.html" style="color:var(--accent2);">Sign in</a> to leave a comment.</p>`;
+    }
+
+    // List
+    document.getElementById("commentsList").innerHTML = comments.length
+      ? comments.map(c => {
+          const canDel = currentUser && (currentUser.uid===c.userId || currentUser.role==="admin");
+          return `<div class="comment-item">
+            <div class="comment-header">
+              <div class="avatar" style="background:${c.userBg||"#eee"};color:${c.userColor||"#555"};width:24px;height:24px;font-size:10px;">
+                ${initials(c.userName||"?")}
+              </div>
+              <span class="comment-author">${c.userName||"User"}</span>
+              <span class="comment-date">${fmtDate(c.createdAt)}</span>
+              ${canDel?`<button class="comment-del" data-id="${c.id}">Delete</button>`:""}
+            </div>
+            <div class="comment-text">${c.text}</div>
+          </div>`;
+        }).join("")
+      : `<p style="color:var(--text3);font-size:14px;padding:1rem 0;">No comments yet. Be the first!</p>`;
+
+    document.querySelectorAll(".comment-del").forEach(btn => {
+      btn.onclick = async () => {
+        await deleteComment(postId, btn.dataset.id);
+        await loadComments();
+        toast("Comment deleted.");
+      };
+    });
+  }
+
+  load();
+</script>
+</body>
+</html>

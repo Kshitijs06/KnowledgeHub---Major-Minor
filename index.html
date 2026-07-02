@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>KnowledgeHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;1,400&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="css/global.css"/>
+  <link rel="stylesheet" href="css/main.css"/>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar" id="mainNav">
+  <a class="nb-logo" href="index.html">
+    <div class="nb-logo-icon">K</div>
+    KnowledgeHub
+  </a>
+  <div class="nb-tabs">
+    <button class="nb-tab active" data-tab="home"      onclick="setTab('home')">🏠 Home</button>
+    <button class="nb-tab"        data-tab="following" onclick="setTab('following')">✦ Following</button>
+    <button class="nb-tab"        data-tab="all"       onclick="setTab('all')">🌐 All</button>
+    <button class="nb-tab"        data-tab="explore"   onclick="setTab('explore')">🔭 Explore</button>
+  </div>
+  <div class="nb-search">
+    <span class="nb-si">🔍</span>
+    <input type="text" id="searchInput" placeholder="Search posts, communities…" oninput="onSearch()"/>
+  </div>
+  <div class="nb-right">
+    <a class="nb-signin" id="signinLink" href="pages/login.html">Sign in</a>
+    <button class="nb-create" onclick="openCreatePost()">＋ Create</button>
+    <!-- AVATAR + DROPDOWN -->
+    <div style="position:relative;" id="avatarWrap">
+      <div class="nb-avatar" id="nbAvatar" onclick="toggleAvatarDropdown()"></div>
+      <div id="avatarDropdown" style="
+        display:none;position:absolute;top:calc(100% + 10px);right:0;
+        background:#1e2330;border-radius:10px;padding:6px;min-width:190px;
+        box-shadow:0 8px 28px rgba(0,0,0,0.22);z-index:999;">
+        <!-- caret -->
+        <div style="position:absolute;top:-5px;right:11px;width:10px;height:10px;background:#1e2330;transform:rotate(45deg);border-radius:2px;"></div>
+        <!-- user info row -->
+        <div id="ddUserInfo" style="padding:10px 12px 8px;border-bottom:1px solid rgba(255,255,255,0.07);margin-bottom:4px;"></div>
+        <!-- nav items -->
+        <a class="dd-item" href="pages/profile.html">My profile</a>
+        <a class="dd-item" href="pages/profile.html?tab=password">Change password</a>
+        <a class="dd-item" href="pages/dashboard.html">Dashboard</a>
+        <a class="dd-item" id="ddAdminLink" href="pages/admin-dashboard.html" style="display:none;color:#f4a320;">Admin panel</a>
+        <div style="height:1px;background:rgba(255,255,255,0.07);margin:4px 0;"></div>
+        <button class="dd-item dd-danger" onclick="handleLogout()">Log out</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- CREATE POST MODAL -->
+<div class="modal-bg" id="modal-createPost">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Create a post</h3>
+      <button class="modal-close" onclick="closeModal('createPost')">✕</button>
+    </div>
+    <div id="authGate" style="display:none;text-align:center;padding:2rem;">
+      <div style="font-size:2rem;margin-bottom:12px;">🔒</div>
+      <p style="color:var(--text2);margin-bottom:1rem;">Sign in to create posts.</p>
+      <a class="btn btn-primary btn-sm" href="pages/login.html">Sign in</a>
+    </div>
+    <div id="createPostForm">
+      <div class="form-group">
+        <label class="form-label">Community</label>
+        <select class="form-select" id="postComm"><option value="">Loading communities…</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Title</label>
+        <input class="form-input" id="postTitle" placeholder="Give your post a clear title"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Content</label>
+        <textarea class="form-textarea" id="postContent" style="min-height:120px;" placeholder="Share what you know…"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tags <span style="color:var(--text3);font-weight:400;">(comma separated)</span></label>
+        <input class="form-input" id="postTags" placeholder="e.g. python, tutorial, beginner"/>
+      </div>
+      <div class="alert alert-notice show" style="font-size:13px;">⏳ Posts go live after admin review.</div>
+      <div class="alert alert-error" id="postErr"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+        <button class="btn btn-outline btn-sm" onclick="closeModal('createPost')">Cancel</button>
+        <button class="btn btn-primary btn-sm" id="submitPostBtn" onclick="submitPost()">Submit for review</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE COMMUNITY MODAL -->
+<div class="modal-bg" id="modal-createComm">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Create a community</h3>
+      <button class="modal-close" onclick="closeModal('createComm')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Community name</label>
+      <input class="form-input" id="commName" placeholder="e.g. MachineLearning, WebDev"/>
+    </div>
+    <div class="alert alert-error" id="commErr"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('createComm')">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="createCommBtn" onclick="submitComm()">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="page-layout" id="mainLayout">
+
+  <!-- LEFT SIDEBAR -->
+  <aside class="left-col">
+    <div class="side-box">
+      <div class="side-box-hd">🔥 Featured posts</div>
+      <div id="featuredList"><div class="loading-row">Loading…</div></div>
+    </div>
+    <div class="side-box" style="margin-top:12px;">
+      <div class="side-box-hd">Top communities</div>
+      <div id="miniCommList"></div>
+    </div>
+  </aside>
+
+  <!-- FEED -->
+  <main class="feed-col">
+    <!-- SORT BAR -->
+    <div class="sort-bar" id="sortBar">
+      <button class="sort-btn active" onclick="setSort(this,'hot')">🔥 Hot</button>
+      <button class="sort-btn" onclick="setSort(this,'new')">✨ New</button>
+      <button class="sort-btn" onclick="setSort(this,'top')">📈 Top</button>
+    </div>
+    <!-- EXPLORE GRID (hidden by default) -->
+    <div id="exploreGrid" style="display:none;"></div>
+    <!-- POSTS FEED -->
+    <div id="feedContainer"></div>
+  </main>
+
+  <!-- RIGHT SIDEBAR -->
+  <aside class="right-col">
+    <div class="side-box" id="userCard">
+      <div style="padding:14px;">
+        <p style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:12px;">Join communities, follow topics, and share what you know.</p>
+        <a class="btn btn-primary btn-full" href="pages/register.html" style="display:block;text-align:center;">Get started</a>
+        <a class="btn btn-outline btn-full" href="pages/login.html" style="display:block;text-align:center;margin-top:8px;">Sign in</a>
+      </div>
+    </div>
+    <div class="side-box" style="margin-top:12px;">
+      <div class="side-box-hd" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>Communities</span>
+        <span id="commCount" style="font-size:11px;color:var(--text3);font-weight:400;"></span>
+      </div>
+      <div id="commList"></div>
+      <div style="padding:10px 14px;">
+        <button class="create-comm-btn" onclick="openModal('createComm')">＋ Create community</button>
+      </div>
+    </div>
+    <div class="side-box" style="margin-top:12px;">
+      <div class="side-box-hd">Platform rules</div>
+      <div style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--text2);">
+        <div>📚 Share original, educational content</div>
+        <div>💬 Be respectful in all discussions</div>
+        <div>✅ Posts require admin approval</div>
+        <div>🚫 No spam or self-promotion</div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import { onAuthChange, logoutUser, updateFollowedCommunities } from "./js/auth.js";
+import { getPublishedPosts, createPost }   from "./js/posts.js";
+import { getAllCommunities, createCommunity } from "./js/communities.js";
+import { castVote, getUserVote }           from "./js/votes.js";
+import { fmtRelative, fmtNum, initials, setLoading, showAlert, hideAlert, toast } from "./js/ui.js";
+
+// ---- STATE ----
+let currentUser  = null;
+let allPosts     = [];
+let communities  = [];
+let userVotes    = {};
+let currentTab   = "home";
+let currentSort  = "hot";
+let searchQ      = "";
+let filterCommId = null;
+const COMM_COLORS = [
+  ["#1a3a5c","#e8f0f8"],["#2a5c1a","#eaf2e4"],["#6b1f5c","#f5e8f5"],
+  ["#92540a","#fdf3e3"],["#1a5c4a","#e0f5ef"],["#3a1a5c","#efe8f5"]
+];
+
+// ---- AUTH OBSERVER ----
+onAuthChange(async user => {
+  currentUser = user;
+  updateNavbar();
+  updateUserCard();
+  if (user && allPosts.length) loadUserVotes();
+});
+
+function updateNavbar() {
+  const signin = document.getElementById("signinLink");
+  const avatar = document.getElementById("nbAvatar");
+  if (currentUser) {
+    signin.style.display = "none";
+    avatar.style.display = "flex";
+    avatar.style.background = currentUser.bg;
+    avatar.style.color      = currentUser.color;
+    avatar.textContent      = initials(currentUser.name);
+    // user info inside dropdown
+    document.getElementById("ddUserInfo").innerHTML = `
+      <div style="font-size:13px;font-weight:600;color:#fff;margin-bottom:2px;">${currentUser.name}</div>
+      <div style="font-size:11px;color:#6b7a90;">${currentUser.email||""}</div>
+      <div style="font-size:11px;color:#6b7a90;margin-top:2px;">${currentUser.role==="admin"?"Admin":currentUser.userType==="teacher"?"Teacher":"Student"}</div>`;
+    // show admin panel link only for admins
+    document.getElementById("ddAdminLink").style.display =
+      currentUser.role === "admin" ? "block" : "none";
+  } else {
+    signin.style.display = "";
+    avatar.style.display = "none";
+  }
+}
+
+window.toggleAvatarDropdown = () => {
+  const dd = document.getElementById("avatarDropdown");
+  dd.style.display = dd.style.display === "none" ? "block" : "none";
+};
+
+// close dropdown when clicking outside
+document.addEventListener("click", e => {
+  if (!e.target.closest("#avatarWrap"))
+    document.getElementById("avatarDropdown").style.display = "none";
+});
+
+function updateUserCard() {
+  const card = document.getElementById("userCard");
+  if (!currentUser) {
+    card.innerHTML = `<div style="padding:14px;">
+      <p style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:12px;">Join communities, follow topics, and share what you know.</p>
+      <a class="btn btn-primary btn-full" href="pages/register.html" style="display:block;text-align:center;">Get started</a>
+      <a class="btn btn-outline btn-full" href="pages/login.html" style="display:block;text-align:center;margin-top:8px;">Sign in</a>
+    </div>`;
+    return;
+  }
+  const followed = (currentUser.followedCommunities || []).length;
+  card.innerHTML = `<div style="padding:14px;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+      <div style="width:38px;height:38px;border-radius:50%;background:${currentUser.bg};color:${currentUser.color};display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;">${initials(currentUser.name)}</div>
+      <div>
+        <div style="font-weight:600;font-size:14px;">${currentUser.name}</div>
+        <div style="font-size:12px;color:var(--text3);">${currentUser.userType === "teacher" ? "📚 Teacher" : "🎓 Student"}</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+      <div style="text-align:center;padding:8px;background:var(--bg);border-radius:6px;">
+        <div style="font-size:18px;font-weight:700;font-family:var(--font-d);">${followed}</div>
+        <div style="font-size:10px;color:var(--text3);">Following</div>
+      </div>
+      <div style="text-align:center;padding:8px;background:var(--bg);border-radius:6px;">
+        <div style="font-size:18px;font-weight:700;font-family:var(--font-d);">${allPosts.filter(p=>p.authorId===currentUser.uid).length}</div>
+        <div style="font-size:10px;color:var(--text3);">Posts</div>
+      </div>
+    </div>
+    <button onclick="handleLogout()" style="width:100%;padding:7px;border-radius:6px;border:1px solid var(--border);background:transparent;font-family:var(--font);font-size:13px;cursor:pointer;color:var(--text2);">Sign out</button>
+  </div>`;
+}
+
+window.handleLogout = async () => { await logoutUser(); window.location.reload(); };
+
+// ---- LOAD DATA ----
+async function init() {
+  const [posts, comms] = await Promise.all([
+    getPublishedPosts({ limitN: 50 }),
+    getAllCommunities()
+  ]);
+  allPosts    = posts;
+  communities = comms;
+  if (currentUser) await loadUserVotes();
+  renderFeatured();
+  renderMiniComms();
+  renderCommList();
+  renderFeed();
+  populatePostCommSelect();
+  updateUserCard();
+}
+
+async function loadUserVotes() {
+  // Batch fetch votes for visible posts
+  userVotes = {};
+  const { getUserVote } = await import("./js/votes.js");
+  await Promise.all(allPosts.slice(0,20).map(async p => {
+    userVotes[p.id] = await getUserVote(currentUser.uid, p.id);
+  }));
+}
+
+// ---- FEATURED ----
+function renderFeatured() {
+  const top = [...allPosts].sort((a,b)=>(b.votes||0)-(a.votes||0)).slice(0,5);
+  document.getElementById("featuredList").innerHTML = top.length
+    ? top.map((p,i) => {
+        const c = communities.find(x=>x.id===p.communityId) || {};
+        return `<div class="feat-item" onclick="goPost('${p.id}')">
+          <div class="feat-rank">${i+1}</div>
+          <div class="feat-info">
+            <div class="feat-comm">k/${c.name||"General"}</div>
+            <div class="feat-title">${p.title}</div>
+            <div class="feat-meta">▲ ${fmtNum(p.votes||0)} · 💬 ${p.comments||0} · ${fmtRelative(p.createdAt)}</div>
+          </div>
+        </div>`;
+      }).join("")
+    : `<div class="loading-row">No posts yet.</div>`;
+}
+
+// ---- MINI COMMUNITIES ----
+function renderMiniComms() {
+  const top = [...communities].sort((a,b)=>(b.members||0)-(a.members||0)).slice(0,4);
+  document.getElementById("miniCommList").innerHTML = top.map(c=>`
+    <div class="mini-comm" onclick="filterBy('${c.id}')">
+      <div class="mini-icon" style="background:${c.bg};color:${c.color};">${c.name[0].toUpperCase()}</div>
+      <span class="mini-name">k/${c.name}</span>
+      <span class="mini-count">${fmtNum(c.members||0)}</span>
+    </div>`).join("");
+}
+
+// ---- RIGHT COMMUNITY LIST ----
+function renderCommList() {
+  const followed = currentUser?.followedCommunities || [];
+  document.getElementById("commCount").textContent = communities.length;
+  document.getElementById("commList").innerHTML = communities.map(c=>`
+    <div class="comm-row" onclick="filterBy('${c.id}')">
+      <div class="comm-icon" style="background:${c.bg};color:${c.color};">${c.name[0].toUpperCase()}</div>
+      <div class="comm-info">
+        <div class="comm-name">k/${c.name}</div>
+        <div class="comm-sub">${fmtNum(c.members||0)} members</div>
+      </div>
+      <button class="fol-btn ${followed.includes(c.id)?'on':''}"
+        onclick="event.stopPropagation();toggleFollow('${c.id}',this)">
+        ${followed.includes(c.id)?"✓ Following":"Follow"}
+      </button>
+    </div>`).join("");
+}
+
+// ---- FOLLOW ----
+window.toggleFollow = async (id, btn) => {
+  if (!currentUser) { window.location.href="pages/login.html"; return; }
+  const list = [...(currentUser.followedCommunities || [])];
+  const idx  = list.indexOf(id);
+  if (idx > -1) list.splice(idx,1); else list.push(id);
+  currentUser.followedCommunities = list;
+  btn.className = "fol-btn" + (list.includes(id)?" on":"");
+  btn.textContent = list.includes(id) ? "✓ Following" : "Follow";
+  await updateFollowedCommunities(currentUser.uid, list);
+  renderFeed(); updateUserCard();
+};
+
+// ---- FILTER ----
+window.filterBy = (id) => {
+  filterCommId = filterCommId === id ? null : id;
+  renderFeed();
+};
+
+// ---- FEED ----
+function getVisiblePosts() {
+  let posts = [...allPosts];
+  if (searchQ) {
+    const q = searchQ.toLowerCase();
+    posts = posts.filter(p =>
+      p.title.toLowerCase().includes(q) ||
+      (p.communityName||"").toLowerCase().includes(q) ||
+      (p.tags||[]).some(t=>t.toLowerCase().includes(q))
+    );
+  }
+  if (filterCommId) {
+    posts = posts.filter(p => p.communityId === filterCommId);
+  } else if (currentTab === "following") {
+    const fids = currentUser?.followedCommunities || [];
+    posts = posts.filter(p => fids.includes(p.communityId));
+    // Followed communities bubble to top
+    posts.sort((a,b) => (fids.includes(b.communityId)?1:0) - (fids.includes(a.communityId)?1:0));
+  }
+  // Sort
+  if (currentSort === "new") posts.sort((a,b) => (b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+  else if (currentSort === "top") posts.sort((a,b) => (b.votes||0)-(a.votes||0));
+  else posts.sort((a,b) => ((b.votes||0)*0.6+(b.comments||0)*8) - ((a.votes||0)*0.6+(a.comments||0)*8));
+  return posts;
+}
+
+function renderFeed() {
+  const feed = document.getElementById("feedContainer");
+  const sort = document.getElementById("sortBar");
+  const grid = document.getElementById("exploreGrid");
+
+  if (currentTab === "explore") {
+    sort.style.display = "none";
+    grid.style.display = "block";
+    feed.style.display = "none";
+    renderExplore();
+    return;
+  }
+  sort.style.display = "";
+  grid.style.display = "none";
+  feed.style.display = "";
+
+  const posts = getVisiblePosts();
+  if (!posts.length) {
+    feed.innerHTML = `<div class="empty-feed">
+      <div style="font-size:2.5rem;margin-bottom:8px;">${currentTab==="following"?"✦":"🔍"}</div>
+      <p>${currentTab==="following"
+        ? "Follow some communities to see their posts here."
+        : "No posts found."}</p>
+    </div>`;
+    return;
+  }
+  feed.innerHTML = posts.map(p => postCardHTML(p)).join("");
+}
+
+function postCardHTML(p) {
+  const c       = communities.find(x=>x.id===p.communityId) || {};
+  const v       = userVotes[p.id] || 0;
+  const vc      = (p.votes||0);
+  const tags    = (p.tags||[]).map(t=>`<span class="p-tag">${t}</span>`).join("");
+  const isFol   = (currentUser?.followedCommunities||[]).includes(p.communityId);
+  return `<div class="post-card">
+    <div class="p-vote">
+      <button class="v-btn ${v===1?"up-on":""}" onclick="vote('${p.id}',1)">▲</button>
+      <span class="v-count">${fmtNum(vc)}</span>
+      <button class="v-btn ${v===-1?"dn-on":""}" onclick="vote('${p.id}',-1)">▼</button>
+    </div>
+    <div class="p-body" onclick="goPost('${p.id}')">
+      <div class="p-top">
+        <div class="p-chip" onclick="event.stopPropagation();filterBy('${p.communityId}')">
+          <span class="p-chip-dot" style="background:${c.bg||"#eee"};color:${c.color||"#555"};">${(c.name||"G")[0].toUpperCase()}</span>
+          k/${c.name||"General"}
+        </div>
+        <span class="p-by">posted by ${p.authorName||"unknown"} · ${fmtRelative(p.createdAt)}</span>
+        ${isFol?`<span class="fol-pill">✦ Following</span>`:""}
+      </div>
+      <div class="p-title">${p.title}</div>
+      <div class="p-snippet">${(p.content||"").slice(0,160)}…</div>
+      <div class="p-actions">
+        <button class="p-act" onclick="event.stopPropagation();goPost('${p.id}')">💬 ${p.comments||0} comments</button>
+        <button class="p-act" onclick="event.stopPropagation()">🔗 Share</button>
+        <button class="p-act" onclick="event.stopPropagation()">🔖 Save</button>
+        ${tags}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ---- EXPLORE (Instagram-style grid) ----
+function renderExplore() {
+  const grid = document.getElementById("exploreGrid");
+  if (!communities.length && !allPosts.length) {
+    grid.innerHTML = `<div class="empty-feed"><div style="font-size:2.5rem;">🔭</div><p>Nothing to explore yet.</p></div>`;
+    return;
+  }
+  // Group posts by community
+  const byComm = {};
+  communities.forEach(c => { byComm[c.id] = []; });
+  allPosts.forEach(p => { if (byComm[p.communityId]) byComm[p.communityId].push(p); });
+
+  grid.innerHTML = `
+    <!-- Community cards row -->
+    <div style="margin-bottom:28px;">
+      <h3 style="font-family:var(--font-d);font-size:1.1rem;margin-bottom:12px;color:var(--text2);">Communities</h3>
+      <div class="explore-comm-grid">
+        ${communities.map(c=>`
+          <div class="expl-comm-card" onclick="filterBy('${c.id}');setTab('all')">
+            <div class="expl-comm-banner" style="background:${c.bg};">
+              <span style="font-size:1.2rem;font-weight:700;">${c.name[0].toUpperCase()}</span>
+            </div>
+            <div class="expl-comm-body">
+              <div class="expl-comm-name">k/${c.name}</div>
+              <div class="expl-comm-members">${fmtNum(c.members||0)} members</div>
+              <button class="fol-btn ${(currentUser?.followedCommunities||[]).includes(c.id)?"on":""}"
+                style="margin-top:8px;width:100%;"
+                onclick="event.stopPropagation();toggleFollowExplore('${c.id}',this)">
+                ${(currentUser?.followedCommunities||[]).includes(c.id)?"✓ Following":"+ Follow"}
+              </button>
+            </div>
+          </div>`).join("")}
+      </div>
+    </div>
+    <!-- Post mosaic per community -->
+    ${communities.filter(c=>(byComm[c.id]||[]).length>0).map(c=>`
+      <div style="margin-bottom:32px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:${c.bg};color:${c.color};display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;">${c.name[0].toUpperCase()}</div>
+          <span style="font-weight:600;font-size:15px;">k/${c.name}</span>
+          <span style="font-size:12px;color:var(--text3);">${(byComm[c.id]||[]).length} posts</span>
+          <a href="#" onclick="event.preventDefault();filterBy('${c.id}');setTab('all')" style="margin-left:auto;font-size:13px;color:var(--accent2);">See all →</a>
+        </div>
+        <div class="explore-mosaic">
+          ${(byComm[c.id]||[]).slice(0,4).map(p=>`
+            <div class="mosaic-card" onclick="goPost('${p.id}')">
+              <div class="mosaic-body">
+                <div class="mosaic-title">${p.title}</div>
+                <div class="mosaic-snippet">${(p.content||"").slice(0,80)}…</div>
+              </div>
+              <div class="mosaic-footer">
+                <span>▲ ${fmtNum(p.votes||0)}</span>
+                <span>💬 ${p.comments||0}</span>
+              </div>
+            </div>`).join("")}
+        </div>
+      </div>`).join("")}`;
+}
+
+window.toggleFollowExplore = async (id, btn) => {
+  await window.toggleFollow(id, btn);
+  // re-render explore follow buttons
+  renderExplore();
+};
+
+// ---- VOTE ----
+window.vote = async (postId, dir) => {
+  if (!currentUser) { window.location.href="pages/login.html"; return; }
+  const newVal = await castVote(currentUser.uid, postId, dir);
+  userVotes[postId] = newVal;
+  // Optimistically update local post vote count
+  const post = allPosts.find(p=>p.id===postId);
+  if (post) {
+    const old = userVotes[postId] === newVal ? 0 : (userVotes[postId]||0);
+    post.votes = (post.votes||0) + (newVal - old);
+  }
+  renderFeed();
+};
+
+// ---- NAVIGATION ----
+window.setTab = (tab) => {
+  currentTab   = tab;
+  filterCommId = null;
+  document.querySelectorAll(".nb-tab").forEach(b => b.classList.toggle("active", b.dataset.tab===tab));
+  renderFeed();
+};
+
+window.setSort = (el, sort) => {
+  currentSort = sort;
+  document.querySelectorAll(".sort-btn").forEach(b=>b.classList.remove("active"));
+  el.classList.add("active");
+  renderFeed();
+};
+
+window.onSearch = () => { searchQ = document.getElementById("searchInput").value; renderFeed(); };
+window.goPost   = (id) => { window.location.href = `pages/post.html?id=${id}`; };
+
+// ---- CREATE POST ----
+function populatePostCommSelect() {
+  const sel = document.getElementById("postComm");
+  sel.innerHTML = communities.map(c=>`<option value="${c.id}">k/${c.name}</option>`).join("");
+}
+
+window.openCreatePost = () => {
+  if (!currentUser) {
+    document.getElementById("authGate").style.display = "block";
+    document.getElementById("createPostForm").style.display = "none";
+  } else {
+    document.getElementById("authGate").style.display = "none";
+    document.getElementById("createPostForm").style.display = "block";
+  }
+  openModal("createPost");
+};
+
+window.submitPost = async () => {
+  if (!currentUser) return;
+  const title   = document.getElementById("postTitle").value.trim();
+  const content = document.getElementById("postContent").value.trim();
+  const commId  = document.getElementById("postComm").value;
+  const tags    = document.getElementById("postTags").value.split(",").map(t=>t.trim()).filter(Boolean);
+  const btn     = document.getElementById("submitPostBtn");
+  if (!title)   { showAlert("postErr","Please add a title."); return; }
+  if (!content) { showAlert("postErr","Please write some content."); return; }
+  if (!commId)  { showAlert("postErr","Please select a community."); return; }
+  const comm = communities.find(c=>c.id===commId);
+  setLoading(btn, true);
+  try {
+    await createPost({
+      title, content, tags,
+      communityId:   commId,
+      communityName: comm?.name || "",
+      authorId:      currentUser.uid,
+      authorName:    currentUser.name,
+      authorColor:   currentUser.color,
+      authorBg:      currentUser.bg
+    });
+    closeModal("createPost");
+    document.getElementById("postTitle").value   = "";
+    document.getElementById("postContent").value = "";
+    document.getElementById("postTags").value    = "";
+    toast("Post submitted! It'll appear once an admin approves it.");
+} catch(e) {
+  console.error("Post submit error:", e);  // ✅ add this
+  showAlert("postErr", "Failed to submit. Try again.");
+}
+  setLoading(btn, false);
+};
+
+// ---- CREATE COMMUNITY ----
+window.submitComm = async () => {
+  if (!currentUser) { window.location.href="pages/login.html"; return; }
+  const name = document.getElementById("commName").value.trim().replace(/\s+/g,"");
+  const btn  = document.getElementById("createCommBtn");
+  if (!name) { showAlert("commErr","Please enter a name."); return; }
+  const [color,bg] = COMM_COLORS[communities.length % COMM_COLORS.length];
+  setLoading(btn, true);
+  try {
+    await createCommunity({ name, icon:"", color, bg, createdBy:currentUser.uid });
+    closeModal("createComm");
+    document.getElementById("commName").value = "";
+    toast(`k/${name} created!`);
+    // Reload communities
+    const { getAllCommunities } = await import("./js/communities.js");
+    communities = await getAllCommunities();
+    renderCommList(); renderMiniComms(); populatePostCommSelect();
+  } catch(e) {
+    showAlert("commErr","Failed to create community.");
+  }
+  setLoading(btn, false);
+};
+
+// ---- MODALS ----
+window.openModal  = (id) => document.getElementById("modal-"+id).classList.add("open");
+window.closeModal = (id) => document.getElementById("modal-"+id).classList.remove("open");
+document.querySelectorAll(".modal-bg").forEach(el =>
+  el.addEventListener("click", e => { if (e.target===el) el.classList.remove("open"); })
+);
+
+// ---- INIT ----
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Dashboard – KnowledgeHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;1,400&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../css/global.css"/>
+  <link rel="stylesheet" href="../css/dashboard.css"/>
+  <style>
+    body { background: #f0ede8; font-family: 'Geist', system-ui, sans-serif; }
+
+    .navbar { background: #fff; border-bottom: 1px solid #e4e0d8; height: 52px; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+    .nb-logo { font-family: 'Fraunces', serif; font-size: 20px; color: #2a5c1a; letter-spacing: -0.5px; text-decoration: none; display: flex; align-items: center; gap: 7px; }
+    .nb-logo-icon { width: 28px; height: 28px; border-radius: 7px; background: #2a5c1a; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; font-family: 'Geist', sans-serif; }
+
+    /* AVATAR DROPDOWN */
+    .nb-right { position: relative; display: flex; align-items: center; gap: 10px; }
+    .nb-avatar-btn { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; cursor: pointer; border: none; }
+    .avatar-dropdown { display: none; position: absolute; top: calc(100% + 10px); right: 0; background: #1e2330; border-radius: 10px; padding: 6px; min-width: 180px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); z-index: 999; }
+    .avatar-dropdown.open { display: block; }
+    .avatar-dropdown::before { content: ''; position: absolute; top: -6px; right: 12px; width: 12px; height: 12px; background: #1e2330; transform: rotate(45deg); border-radius: 2px; }
+    .dd-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 7px; font-size: 13px; font-weight: 500; color: #a8b4c8; cursor: pointer; transition: all 0.12s; border: none; background: transparent; width: 100%; text-align: left; font-family: 'Geist', sans-serif; text-decoration: none; }
+    .dd-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .dd-item.danger:hover { background: rgba(231,76,60,0.15); color: #e74c3c; }
+    .dd-divider { height: 1px; background: rgba(255,255,255,0.08); margin: 4px 0; }
+
+    /* LAYOUT */
+    .page-wrap { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 52px); }
+
+    /* SIDEBAR */
+    .sidebar { background: #fff; border-right: 1px solid #e4e0d8; padding: 1.5rem 1rem; position: sticky; top: 52px; height: calc(100vh - 52px); overflow-y: auto; display: flex; flex-direction: column; }
+    .sb-section { margin-bottom: 1.5rem; }
+    .sb-label { font-size: 10px; font-weight: 700; color: #9aa090; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; padding: 0 10px; }
+    .sb-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 7px; font-size: 13px; color: #5a6050; cursor: pointer; transition: all 0.12s; text-decoration: none; margin-bottom: 2px; border: none; background: transparent; font-family: 'Geist', sans-serif; width: 100%; text-align: left; }
+    .sb-item:hover { background: #f4f4f8; color: #0f140a; }
+    .sb-item.active { background: #eaf2e4; color: #2a5c1a; font-weight: 600; }
+    .sb-icon { width: 18px; text-align: center; font-size: 15px; flex-shrink: 0; }
+    .sb-spacer { flex: 1; }
+    .sb-signout { color: #c0392b !important; }
+    .sb-signout:hover { background: #fdeaea !important; }
+    /* Followed community items in sidebar */
+    .sb-comm-dot { width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 9px; flex-shrink: 0; }
+
+    /* MAIN */
+    .main { padding: 2rem 2.5rem; max-width: 860px; }
+
+    /* DASH HEADER */
+    .dash-header { margin-bottom: 1.5rem; }
+    .dash-header h2 { font-family: 'Fraunces', serif; font-size: 1.9rem; letter-spacing: -0.5px; margin-bottom: 3px; }
+    .dash-header p { color: #5a6050; font-size: 14px; }
+
+    /* STATS */
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+    .stat-card { background: #fff; border: 1px solid #e4e0d8; border-radius: 10px; padding: 1.1rem; }
+    .stat-label { font-size: 11px; font-weight: 700; color: #9aa090; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+    .stat-val { font-size: 2rem; font-weight: 700; font-family: 'Fraunces', serif; letter-spacing: -1px; }
+
+    /* FEED TABS */
+    .feed-tabs { display: flex; gap: 3px; margin-bottom: 1.25rem; background: #f4f4f8; border-radius: 8px; padding: 4px; width: fit-content; }
+    .feed-tab { padding: 7px 18px; border-radius: 6px; border: none; font-family: 'Geist', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; color: #5a6050; background: transparent; transition: all 0.15s; }
+    .feed-tab.active { background: #fff; color: #0f140a; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+    /* POST CARDS */
+    .post-grid { display: flex; flex-direction: column; gap: 10px; }
+    .post-card { background: #fff; border: 1px solid #e4e0d8; border-radius: 10px; padding: 1.1rem 1.2rem; cursor: pointer; transition: all 0.15s; display: block; text-decoration: none; color: inherit; }
+    .post-card:hover { border-color: #ccc; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+    .pc-top { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; flex-wrap: wrap; }
+    .pc-comm { font-size: 11px; font-weight: 700; color: #5b4fe8; background: #eeedfb; padding: 2px 8px; border-radius: 20px; }
+    .pc-status-pub { font-size: 11px; font-weight: 700; color: #2a5c1a; background: #eaf2e4; padding: 2px 8px; border-radius: 20px; }
+    .pc-status-pen { font-size: 11px; font-weight: 700; color: #92540a; background: #fdf3e3; padding: 2px 8px; border-radius: 20px; }
+    .pc-date { font-size: 11px; color: #9aa090; margin-left: auto; }
+    .pc-title { font-family: 'Fraunces', serif; font-size: 1rem; font-weight: 600; line-height: 1.3; margin-bottom: 5px; }
+    .pc-snippet { font-size: 12px; color: #5a6050; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .pc-footer { display: flex; gap: 10px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #f0ede8; }
+    .pc-stat { font-size: 11px; color: #9aa090; }
+
+    .empty { text-align: center; padding: 2.5rem 1rem; color: #9aa090; }
+    .empty-icon { font-size: 2rem; margin-bottom: 8px; }
+
+    @media (max-width: 700px) { .page-wrap { grid-template-columns: 1fr; } .sidebar { display: none; } .stats-row { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="nb-logo" href="../index.html">
+    <div class="nb-logo-icon">K</div>
+    KnowledgeHub
+  </a>
+  <div class="nb-right">
+    <div class="nb-avatar-btn" id="avatarBtn" onclick="toggleDropdown()"></div>
+    <div class="avatar-dropdown" id="avatarDropdown">
+      <a class="dd-item" href="profile.html">
+        <span>👤</span> My Profile
+      </a>
+      <a class="dd-item" href="profile.html" onclick="sessionStorage.setItem('profileTab','password')">
+        <span>🔑</span> Change Password
+      </a>
+      <div class="dd-divider"></div>
+      <button class="dd-item danger" onclick="doLogout()">
+        <span>🚪</span> Log Out
+      </button>
+    </div>
+  </div>
+</nav>
+
+<div class="page-wrap">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sb-section">
+      <div class="sb-label">Menu</div>
+      <a class="sb-item active" href="dashboard.html"><span class="sb-icon">⊞</span> Dashboard</a>
+      <a class="sb-item" href="../index.html"><span class="sb-icon">◎</span> Browse</a>
+      <a class="sb-item" href="upload.html"><span class="sb-icon">＋</span> New post</a>
+      <a class="sb-item" href="profile.html"><span class="sb-icon">◉</span> My profile</a>
+    </div>
+    <!-- Followed communities — loaded dynamically, not hard-coded topics -->
+    <div class="sb-section" id="followedSection" style="display:none;">
+      <div class="sb-label">Following</div>
+      <div id="followedList"></div>
+    </div>
+    <div class="sb-spacer"></div>
+    <button class="sb-item sb-signout" onclick="doLogout()"><span class="sb-icon">←</span> Sign out</button>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="dash-header">
+      <h2>Good day, <span id="dashName">…</span> ✦</h2>
+      <p>Here's your activity on KnowledgeHub.</p>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">My posts</div><div class="stat-val" id="statTotal">—</div></div>
+      <div class="stat-card"><div class="stat-label">Published</div><div class="stat-val" id="statPub">—</div></div>
+      <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-val" id="statPen">—</div></div>
+    </div>
+
+    <div class="feed-tabs">
+      <button class="feed-tab active" onclick="setTab(this,'all')">All posts</button>
+      <button class="feed-tab" onclick="setTab(this,'mine')">My posts</button>
+    </div>
+
+    <div class="post-grid" id="postGrid">
+      <div class="empty"><div class="empty-icon">🔄</div><p>Loading…</p></div>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import { onAuthChange, logoutUser }          from "../js/auth.js";
+import { getPublishedPosts, getPostsByUser } from "../js/posts.js";
+import { getAllCommunities }                  from "../js/communities.js";
+import { fmtRelative, initials }             from "../js/ui.js";
+
+let currentUser = null;
+let allPosts    = [];
+let myPosts     = [];
+let communities = [];
+let currentTab  = "all";
+
+// Dropdown
+window.toggleDropdown = () => document.getElementById("avatarDropdown").classList.toggle("open");
+document.addEventListener("click", e => {
+  if (!e.target.closest(".nb-right")) document.getElementById("avatarDropdown").classList.remove("open");
+});
+
+onAuthChange(async user => {
+  if (!user) { window.location.href = "login.html"; return; }
+  currentUser = user;
+
+  // Avatar
+  const av = document.getElementById("avatarBtn");
+  av.style.background = user.bg; av.style.color = user.color;
+  av.textContent = initials(user.name);
+
+  document.getElementById("dashName").textContent = user.name.split(" ")[0];
+
+  // Load data
+  [allPosts, myPosts, communities] = await Promise.all([
+    getPublishedPosts({ limitN: 40 }),
+    getPostsByUser(user.uid),
+    getAllCommunities()
+  ]);
+
+  // Stats
+  document.getElementById("statTotal").textContent = myPosts.length;
+  document.getElementById("statPub").textContent   = myPosts.filter(p=>p.status==="published").length;
+  document.getElementById("statPen").textContent   = myPosts.filter(p=>p.status==="pending").length;
+
+  // Followed communities in sidebar
+  const followed = communities.filter(c => (user.followedCommunities||[]).includes(c.id));
+  if (followed.length) {
+    document.getElementById("followedSection").style.display = "block";
+    document.getElementById("followedList").innerHTML = followed.map(c=>`
+      <a class="sb-item" href="../index.html">
+        <div class="sb-comm-dot" style="background:${c.bg};color:${c.color};">${c.icon}</div>
+        k/${c.name}
+      </a>`).join("");
+  }
+
+  renderFeed();
+});
+
+window.setTab = (el, tab) => {
+  currentTab = tab;
+  document.querySelectorAll(".feed-tab").forEach(b => b.classList.remove("active"));
+  el.classList.add("active");
+  renderFeed();
+};
+
+function renderFeed() {
+  const posts = currentTab === "mine" ? myPosts : allPosts;
+  const el    = document.getElementById("postGrid");
+  if (!posts.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">${currentTab==="mine"?"✍️":"📭"}</div>
+      <p>${currentTab==="mine"
+        ? `You haven't posted yet. <a href="upload.html" style="color:#2a5c1a;font-weight:600;">Create one →</a>`
+        : "No posts yet."}</p></div>`;
+    return;
+  }
+  el.innerHTML = posts.map(p => {
+    const comm   = communities.find(c => c.id === p.communityId);
+    const status = p.status === "published"
+      ? `<span class="pc-status-pub">✓ Published</span>`
+      : `<span class="pc-status-pen">⏳ Pending</span>`;
+    return `<a class="post-card" href="post.html?id=${p.id}">
+      <div class="pc-top">
+        ${comm ? `<span class="pc-comm">${comm.icon} k/${comm.name}</span>` : ""}
+        ${currentTab === "mine" ? status : ""}
+        <span class="pc-date">${fmtRelative(p.createdAt)}</span>
+      </div>
+      <div class="pc-title">${p.title}</div>
+      <div class="pc-snippet">${(p.content||"").slice(0,140)}…</div>
+      <div class="pc-footer">
+        <span class="pc-stat">▲ ${p.votes||0}</span>
+        <span class="pc-stat">💬 ${p.comments||0} comments</span>
+      </div>
+    </a>`;
+  }).join("");
+}
+
+window.doLogout = async () => { await logoutUser(); window.location.href = "../index.html"; };
+
+// Handle "Change Password" nav from dropdown
+if (sessionStorage.getItem("profileTab") === "password") {
+  sessionStorage.removeItem("profileTab");
+}
+</script>
+</body>
+</html>
